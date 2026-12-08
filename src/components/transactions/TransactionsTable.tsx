@@ -9,15 +9,11 @@ const PAGE_SIZE = 15;
 
 interface TransactionsTableProps {
   transactions: Transaction[];
-  onDelete: (id: string) => void;
-  isDeleting?: boolean;
+  onEdit: (transaction: Transaction) => void;
+  onDelete: (transaction: Transaction) => void;
 }
 
-export function TransactionsTable({
-  transactions,
-  onDelete,
-  isDeleting = false,
-}: TransactionsTableProps) {
+export function TransactionsTable({ transactions, onEdit, onDelete }: TransactionsTableProps) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   if (transactions.length === 0) {
@@ -74,15 +70,24 @@ export function TransactionsTable({
                     {sign} {formatCurrency(t.amountInCents)}
                   </td>
                   <td className="cell-actions">
-                    <button
-                      type="button"
-                      className="button-ghost button-danger"
-                      onClick={() => onDelete(t.id)}
-                      disabled={isDeleting}
-                      aria-label={`Excluir ${t.description}`}
-                    >
-                      Excluir
-                    </button>
+                    <div className="row-actions">
+                      <button
+                        type="button"
+                        className="button-ghost"
+                        onClick={() => onEdit(t)}
+                        aria-label={`Editar ${t.description}`}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="button-ghost button-danger"
+                        onClick={() => onDelete(t)}
+                        aria-label={`Excluir ${t.description}`}
+                      >
+                        Excluir
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );

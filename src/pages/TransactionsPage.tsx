@@ -1,22 +1,37 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTransactions } from "../hooks/useTransactions";
-import { useDeleteTransaction } from "../hooks/useTransactionMutations";
+import {
+  useAddTransaction,
+  useDeleteTransaction,
+  useUpdateTransaction,
+} from "../hooks/useTransactionMutations";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { TransactionsTable } from "../components/transactions/TransactionsTable";
+import { TransactionForm } from "../components/transactions/TransactionForm";
+import { Modal } from "../components/ui/Modal";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { getCategoriesByType } from "../data/categories";
+import type { NewTransaction, Transaction } from "../types/transaction";
 import { formatCurrency } from "../utils/currency";
 import { formatMonthLabel } from "../utils/dates";
 import { getAvailableMonths, getTotals } from "../utils/summaries";
 import { filterTransactions, type TransactionFilters } from "../utils/transactionFilters";
 
+type FormState = { mode: "create" } | { mode: "edit"; transaction: Transaction } | null;
+
 export function TransactionsPage() {
   const { data: transactions, isPending, isError } = useTransactions();
+  const addMutation = useAddTransaction();
+  const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchText, setSearchText] = useState("");
   const debouncedSearch = useDebouncedValue(searchText, 300);
+
+  const [formState, setFormState] = useState<FormState>(null);
+  const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
 
   const typeParam = searchParams.get("tipo");
   const filters: TransactionFilters = {
@@ -28,7 +43,6 @@ export function TransactionsPage() {
 
   const months = useMemo(() => getAvailableMonths(transactions ?? []), [transactions]);
 
-  // Com ~200 itens não precisa de useMemo: o cálculo é instantâneo
   const filtered = filterTransactions(transactions ?? [], filters);
   const totals = getTotals(filtered);
 
@@ -37,6 +51,8 @@ export function TransactionsPage() {
     filters.type !== "all" ||
     filters.categoryId !== "all" ||
     searchText !== "";
+
+  const saveMutation = formState?.mode === "edit" ? updateMutation : addMutation;
 
   function updateFilter(key: "mes" | "tipo" | "categoria", value: string) {
     setSearchParams(
@@ -55,17 +71,33 @@ export function TransactionsPage() {
     setSearchText("");
   }
 
-  function handleDelete(id: string) {
-    // Provisório
-    if (window.confirm("Excluir esta transação?")) {
-      deleteMutation.mutate(id);
+  function closeForm() {
+    setFormState(null);
+    addMutation.reset();
+    updateMutation.reset();
+  }
+
+  function handleSave(data: NewTransaction) {
+    if (formState?.mode === "edit") {
+      updateMutation.mutate({ id: formState.transaction.id, data }, { onSuccess: closeForm });
+    } else {
+      addMutation.mutate(data, { onSuccess: closeForm });
     }
+  }
+
+  function closeDelete() {
+    setTransactionToDelete(null);
+    deleteMutation.reset();
+  }
+
+  function handleConfirmDelete() {
+    if (!transactionToDelete) return;
+    deleteMutation.mutate(transactionToDelete.id, { onSuccess: closeDelete });
   }
 
   if (isPending) return <p>Carregando...</p>;
   if (isError) return <p>Não foi possível carregar as transações.</p>;
 
-  // Quando qualquer filtro muda, a tabela é recriada e volta as 15 primeiras linhas
   const tableKey = `${filters.month}|${filters.type}|${filters.categoryId}|${filters.search}`;
 
   return (
@@ -75,6 +107,14 @@ export function TransactionsPage() {
           <h1>Transações</h1>
           <p className="page-subtitle">Veja, filtre e gerencie suas movimentações</p>
         </div>
+
+        <button
+          type="button"
+          className="button-primary"
+          onClick={() => setFormState({ mode: "create" })}
+        >
+          + Nova transação
+        </button>
       </div>
 
       <section className="filters">
@@ -148,20 +188,49 @@ export function TransactionsPage() {
         <span className="text-expense">{formatCurrency(totals.expense)}</span>
       </p>
 
-      {deleteMutation.isError && (
-        <p role="alert" className="error-message">
-          Não foi possível excluir a transação. Tente novamente.
-        </p>
-      )}
-
       <section className="card card--flush">
         <TransactionsTable
           key={tableKey}
           transactions={filtered}
-          onDelete={handleDelete}
-          isDeleting={deleteMutation.isPending}
+          onEdit={(transaction) => setFormState({ mode: "edit", transaction })}
+          onDelete={setTransactionToDelete}
         />
       </section>
+
+      {formState && (
+        <Modal
+          title={formState.mode === "edit" ? "Editar transação" : "Nova transação"}
+          onClose={closeForm}
+        >
+          <TransactionForm
+            transaction={formState.mode === "edit" ? formState.transaction : undefined}
+            isSubmitting={saveMutation.isPending}
+            submitError={
+              saveMutation.isError
+                ? "Não foi possível salvar a transação. Tente novamente."
+                : undefined
+            }
+            onSubmit={handleSave}
+            onCancel={closeForm}
+          />
+        </Modal>
+      )}
+
+      {transactionToDelete && (
+        <ConfirmDialog
+          title="Excluir transação"
+          message={`Excluir "${transactionToDelete.description}" (${formatCurrency(
+            transactionToDelete.amountInCents,
+          )})? Essa ação não pode ser desfeita.`}
+          confirmLabel="Excluir"
+          isLoading={deleteMutation.isPending}
+          errorMessage={
+            deleteMutation.isError ? "Não foi possível excluir. Tente novamente." : undefined
+          }
+          onConfirm={handleConfirmDelete}
+          onCancel={closeDelete}
+        />
+      )}
     </div>
   );
 }
