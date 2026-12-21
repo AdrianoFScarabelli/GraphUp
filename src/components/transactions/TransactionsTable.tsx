@@ -81,7 +81,7 @@ export function TransactionsTable({ transactions, onEdit, onDelete }: Transactio
                       </button>
                       <button
                         type="button"
-                        className="button-ghost button-danger"
+                        className="button-danger"
                         onClick={() => onDelete(t)}
                         aria-label={`Excluir ${t.description}`}
                       >
