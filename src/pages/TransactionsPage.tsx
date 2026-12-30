@@ -17,6 +17,7 @@ import { formatCurrency } from "../utils/currency";
 import { formatMonthLabel } from "../utils/dates";
 import { getAvailableMonths, getTotals } from "../utils/summaries";
 import { filterTransactions, type TransactionFilters } from "../utils/transactionFilters";
+import { TransactionsSkeleton } from "../components/transactions/TransactionsSkeleton";
 
 type FormState = { mode: "create" } | { mode: "edit"; transaction: Transaction } | null;
 
@@ -95,7 +96,7 @@ export function TransactionsPage() {
     deleteMutation.mutate(transactionToDelete.id, { onSuccess: closeDelete });
   }
 
-  if (isPending) return <p>Carregando...</p>;
+  if (isPending) return <TransactionsSkeleton />;
   if (isError) return <p>Não foi possível carregar as transações.</p>;
 
   const tableKey = `${filters.month}|${filters.type}|${filters.categoryId}|${filters.search}`;

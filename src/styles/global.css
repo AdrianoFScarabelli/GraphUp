@@ -689,3 +689,23 @@ select:focus {
 .segmented-option input:focus-visible + span {
   outline: 2px solid var(--color-primary);
 }
+
+/* Notificações(toast) */
+
+.skeleton {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

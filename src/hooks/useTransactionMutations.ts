@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   addTransaction,
   deleteTransaction,
@@ -12,7 +13,10 @@ export function useAddTransaction() {
 
   return useMutation({
     mutationFn: (data: NewTransaction) => addTransaction(data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionsQueryKey }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: transactionsQueryKey });
+      toast.success("Transação criada");
+    },
   });
 }
 
@@ -22,7 +26,10 @@ export function useUpdateTransaction() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: NewTransaction }) =>
       updateTransaction(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionsQueryKey }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: transactionsQueryKey });
+      toast.success("Transação atualizada");
+    },
   });
 }
 
@@ -31,6 +38,9 @@ export function useDeleteTransaction() {
 
   return useMutation({
     mutationFn: (id: string) => deleteTransaction(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionsQueryKey }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: transactionsQueryKey });
+      toast.success("Transação excluída");
+    },
   });
 }

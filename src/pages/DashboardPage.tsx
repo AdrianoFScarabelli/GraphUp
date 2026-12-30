@@ -16,6 +16,7 @@ import {
   getMonthlySummaries,
   getTotals,
 } from "../utils/summaries";
+import { DashboardSkeleton } from "../components/dashboard/DashboardSkeleton";
 
 export function DashboardPage() {
   const { data: transactions, isPending, isError } = useTransactions();
@@ -43,7 +44,7 @@ export function DashboardPage() {
 
   const evolution = useMemo(() => getBalanceEvolution(transactions ?? []), [transactions]);
 
-  if (isPending) return <p>Carregando...</p>;
+  if (isPending) return <DashboardSkeleton />;
   if (isError) return <p>Não foi possível carregar as transações.</p>;
 
   return (
