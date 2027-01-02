@@ -7,12 +7,16 @@ import { router } from "./router";
 import "./styles/tokens.css";
 import "./styles/global.css";
 
+import { AuthProvider } from "./contexts/AuthProvider";
+
 const queryClient = new QueryClient();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
       <Toaster
         theme="dark"
         position="bottom-right"
